@@ -194,6 +194,7 @@ couik config set [key] [value]
 | `quote_type`      | `small`, `mid`, `thicc`     | Adjusts the length/volume of the quotes.    | `couik config set quote_type mid`            |
 | `dashboard_ascii` | path to `.txt` file         | Sets a custom ASCII art for the dashboard.  | `couik config set dashboard_ascii ~/art.txt` |
 | `ghost`           | `on`, `off`                 | Toggle Ghost Mode (race your last run).     | `couik config set ghost off`                 |
+| `language`        | `english`, `french`         | Sets the language of the quotes.            | `couik config set language english`          |
 
 ### Custom Dashboard Art
 
