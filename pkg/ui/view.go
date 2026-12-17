@@ -160,35 +160,6 @@ func (m Model) View() string {
 		}
 	}
 
-	// renderSpan renders a contiguous slice of rune indices as one or more
-	// batched style runs — consecutive runes with the same style are grouped
-	// into a single Render call so the terminal sees uninterrupted character
-	// sequences and can apply Arabic ligature shaping correctly.
-	renderSpan := func(cells []bidiCell) string {
-		if len(cells) == 0 {
-			return ""
-		}
-		var sb strings.Builder
-		spanStart := 0
-		curSK := charStyle(cells[0].idx)
-		for k := 1; k <= len(cells); k++ {
-			nextSK := curSK
-			if k < len(cells) {
-				nextSK = charStyle(cells[k].idx)
-			}
-			if nextSK != curSK || k == len(cells) {
-				var chunk strings.Builder
-				for _, c := range cells[spanStart:k] {
-					chunk.WriteRune(c.r)
-				}
-				sb.WriteString(applyStyle(curSK, chunk.String()))
-				spanStart = k
-				curSK = nextSK
-			}
-		}
-		return sb.String()
-	}
-
 	// One row per logical line (same boundaries as the cursor/window math).
 	// RTL lines are reordered per line for display; cells keep logical indices.
 	rtl := hasRTL(m.Session.Target)
@@ -212,20 +183,21 @@ func (m Model) View() string {
 			continue
 		}
 
-		line := m.Session.Target[lineStart:lineEnd]
-		var cells []bidiCell
-		if rtl {
-			cells = visualCells(line)
-			for i := range cells {
-				cells[i].idx += lineStart
-			}
-		} else {
-			cells = logicalCells(line, lineStart)
-		}
 		if li > startLineIdx {
 			textArea.WriteString("\n")
 		}
-		textArea.WriteString(renderSpan(cells))
+		line := m.Session.Target[lineStart:lineEnd]
+		if !rtl {
+			textArea.WriteString(renderRuns(logicalCells(line, lineStart), charStyle, applyStyle))
+			continue
+		}
+		cells := visualCells(line)
+		for i := range cells {
+			cells[i].idx += lineStart
+		}
+		keys := m.rtlKeys(lineStart, lineEnd)
+		rtlKeyAt := func(i int) rtlKey { return keys[i-lineStart] }
+		textArea.WriteString(renderRuns(cells, rtlKeyAt, renderRTL))
 	}
 
 	var liveWpm, liveAcc float64
@@ -255,9 +227,6 @@ func (m Model) View() string {
 	}
 	bar := m.ProgressBar.ViewAs(percent)
 
-	// Anchor RTL text to the right margin. This only changes where the text
-	// block sits; the rune order stays logical so bidi-capable terminals
-	// reorder correctly on their own.
 	textAlign := lipgloss.Left
 	if m.CurrentLanguage == database.Arabic {
 		textAlign = lipgloss.Right
