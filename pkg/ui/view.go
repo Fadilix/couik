@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/fadilix/couik/database"
 	"github.com/fadilix/couik/pkg/typing/stats"
 	"github.com/fadilix/couik/pkg/ui/core"
 	"github.com/fadilix/couik/pkg/ui/modes"
@@ -110,27 +111,115 @@ func (m Model) View() string {
 
 	windowStart := startIdx
 	windowEnd := endIdx
-	var textArea strings.Builder
-	for i := windowStart; i < windowEnd; i++ {
-		s := string(m.Session.Target[i])
+
+	// styleKey returns a stable string identifying which lipgloss style applies
+	// to position i. Characters that share a key will be batched into a single
+	// Render call so Arabic shaping works (ANSI codes between letters break
+	// ligature joining in every terminal renderer).
+	type styleKey uint8
+	const (
+		skPending   styleKey = iota
+		skCorrect
+		skWrong
+		skSpace
+		skHighlight
+		skGhost
+	)
+	charStyle := func(i int) styleKey {
 		switch {
+		case i == m.Session.Index:
+			return skHighlight
+		case m.GhostHas && m.GhostActive && i == m.GhostIndex:
+			return skGhost
 		case i < m.Session.Index:
 			if m.Session.Results[i] {
-				textArea.WriteString(CorrectStyle.Render(s))
-			} else {
-				if s == " " {
-					textArea.WriteString(SpaceStyle.Render(s))
-				} else {
-					textArea.WriteString(WrongStyle.Render(s))
-				}
+				return skCorrect
 			}
-		case i == m.Session.Index:
-			textArea.WriteString(HighlightStyle.Render(s))
-		case m.GhostHas && m.GhostActive && i == m.GhostIndex && i != m.Session.Index:
-			textArea.WriteString(GhostStyle.Render(s))
+			if m.Session.Target[i] == ' ' {
+				return skSpace
+			}
+			return skWrong
 		default:
-			textArea.WriteString(PendingStyle.Render(s))
+			return skPending
 		}
+	}
+	applyStyle := func(sk styleKey, s string) string {
+		switch sk {
+		case skCorrect:
+			return CorrectStyle.Render(s)
+		case skWrong:
+			return WrongStyle.Render(s)
+		case skSpace:
+			return SpaceStyle.Render(s)
+		case skHighlight:
+			return HighlightStyle.Render(s)
+		case skGhost:
+			return GhostStyle.Render(s)
+		default:
+			return PendingStyle.Render(s)
+		}
+	}
+
+	// renderSpan renders a contiguous slice of rune indices as one or more
+	// batched style runs — consecutive runes with the same style are grouped
+	// into a single Render call so the terminal sees uninterrupted character
+	// sequences and can apply Arabic ligature shaping correctly.
+	renderSpan := func(indices []int) string {
+		if len(indices) == 0 {
+			return ""
+		}
+		var sb strings.Builder
+		spanStart := 0
+		curSK := charStyle(indices[0])
+		for k := 1; k <= len(indices); k++ {
+			nextSK := curSK
+			if k < len(indices) {
+				nextSK = charStyle(indices[k])
+			}
+			if nextSK != curSK || k == len(indices) {
+				var chunk strings.Builder
+				for _, ci := range indices[spanStart:k] {
+					chunk.WriteRune(m.Session.Target[ci])
+				}
+				sb.WriteString(applyStyle(curSK, chunk.String()))
+				spanStart = k
+				curSK = nextSK
+			}
+		}
+		return sb.String()
+	}
+
+	// Render one logical line per row, using the same lineStarts boundaries as
+	// the cursor/windowing math so bidi reordering happens per line. Runes stay
+	// in logical order; consecutive same-style runes are batched by renderSpan.
+	var textArea strings.Builder
+	for li := startLineIdx; li < len(lineStarts); li++ {
+		lineStart := lineStarts[li]
+		if lineStart >= windowEnd {
+			break
+		}
+		lineEnd := windowEnd
+		if li+1 < len(lineStarts) && lineStarts[li+1] < windowEnd {
+			lineEnd = lineStarts[li+1]
+		}
+		if lineStart < windowStart {
+			lineStart = windowStart
+		}
+		if lineEnd > windowEnd {
+			lineEnd = windowEnd
+		}
+		if lineEnd <= lineStart {
+			continue
+		}
+
+		idxs := make([]int, lineEnd-lineStart)
+		for i := range idxs {
+			idxs[i] = lineStart + i
+		}
+		if li > startLineIdx {
+			textArea.WriteString("\n")
+		}
+		textArea.WriteString(renderSpan(idxs))
 	}
 
 	var liveWpm, liveAcc float64
@@ -160,7 +249,14 @@ func (m Model) View() string {
 	}
 	bar := m.ProgressBar.ViewAs(percent)
 
-	textAreaStyle := lipgloss.NewStyle().Width(textWidth).Height(visibleLines).Align(lipgloss.Left)
+	// Anchor RTL text to the right margin. This only changes where the text
+	// block sits; the rune order stays logical so bidi-capable terminals
+	// reorder correctly on their own.
+	textAlign := lipgloss.Left
+	if m.CurrentLanguage == database.Arabic {
+		textAlign = lipgloss.Right
+	}
+	textAreaStyle := lipgloss.NewStyle().Width(textWidth).Height(visibleLines).Align(textAlign)
 	wrappedText := textAreaStyle.Render(textArea.String())
 
 	modeSelectorString := ""
@@ -319,3 +415,7 @@ func (m Model) countdownView() string {
 
 	return lipgloss.Place(m.TerminalWidth, m.TerminalHeight, lipgloss.Center, lipgloss.Center, content)
 }
+
+
+
+

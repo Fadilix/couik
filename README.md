@@ -142,7 +142,7 @@ couik [flags]
 | `--words`   | `-w`  | Run a word count test                  | `couik -w 50`                       |
 | `--file`    | `-f`  | Use a custom text file                 | `couik -f ./code.txt`               |
 | `--custom`  | `-c`  | Use a custom string                    | `couik -c "Hello World"`            |
-| `--lang`    | `-l`  | Set the language (`english`, `french`) | `couik -l french`                   |
+| `--lang`    | `-l`  | Set the language (`english`, `french`, `arabic`) | `couik -l arabic`            |
 | `--host`    | `-p`  | Host a multiplayer game on a port      | `couik -p 4242 -n Alice`            |
 | `--join`    | `-j`  | Join a multiplayer game (`ip:port`)    | `couik -j 192.168.1.10:4242 -n Bob` |
 | `--name`    | `-n`  | Your display name in multiplayer       | `couik -n Alice`                    |
@@ -164,7 +164,7 @@ couik [flags]
 | `←` / `h`        | Move selector left                                 |
 | `→` / `l`        | Move selector right                                |
 | `Enter`          | Confirm selection                                  |
-| `Ctrl+N`         | Toggle language (English ↔ French)                 |
+| `Ctrl+N`         | Cycle language (English → French → Arabic)         |
 | `Ctrl+E`         | Open / close the quote type selector               |
 | `Ctrl+P`         | Open command palette                               |
 | `Ctrl+G`         | Open configuration view                            |
@@ -193,7 +193,28 @@ couik config set [key] [value]
 | `time`            | `15s`, `30s`, `60s`, `120s` | Sets the test duration or word count limit. | `couik config set time 30s`                  |
 | `quote_type`      | `small`, `mid`, `thicc`     | Adjusts the length/volume of the quotes.    | `couik config set quote_type mid`            |
 | `dashboard_ascii` | path to `.txt` file         | Sets a custom ASCII art for the dashboard.  | `couik config set dashboard_ascii ~/art.txt` |
+| `language`        | `english`, `french`, `arabic` | Sets the default language for tests.      | `couik config set language arabic`           |
 | `ghost`           | `on`, `off`                 | Toggle Ghost Mode (race your last run).     | `couik config set ghost off`                 |
+
+### Arabic Support
+
+Couik supports Arabic as a first-class typing language across all modes (quote, words, time).
+
+**Usage:**
+
+```bash
+couik -l arabic                        # one-off flag
+couik config set language arabic       # persist as default
+```
+
+Press `Ctrl+N` while typing to cycle through **English → French → Arabic**.
+
+**Terminal requirements:** Arabic is a right-to-left script. For the best experience:
+
+- Use a terminal emulator with BiDi (bidirectional text) support, such as [Kitty](https://sw.kovidgoyal.net/kitty/), [iTerm2](https://iterm2.com/), or Windows Terminal.
+- Use a font that includes Arabic glyphs, such as [Noto Sans Arabic](https://fonts.google.com/noto/specimen/Noto+Sans+Arabic) or [Cascadia Code](https://github.com/microsoft/cascadia-code).
+
+> Terminals without BiDi support will still display Arabic characters correctly, but the visual reading direction may not appear right-to-left.
 
 ### Custom Dashboard Art
 

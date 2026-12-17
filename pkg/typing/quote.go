@@ -69,13 +69,29 @@ var (
 	wordsFrenchRaw = `le de un à être et en avoir que pour dans ce il qui ne sur se pas plus pouvoir par je avec tout faire son mettre dire vous on ou nous comme mais le donner bien regarder pays premier après nouveau vouloir grand petit temps même sans sous rendre chaque main passage ainsi fois encore peu seul celui venir car suite avant fois` +
 		` monde entre si connaître alors deuxième après aussi déjà donner toujours encore sous pendant contre vers grand puis jamais car lors tant assez sans selon fois chez comme celui chaque afin après ainsi devant entre vers contre sous` +
 		` avec sans sous dans sur entre vers chez par pour vers sur devant derrière à côté de loin de au-dessus de au-dessous de en face de au milieu de au bout de au début de à la fin de au cours de pendant durant depuis il y a voici voilà`
+
+	wordsArabicRaw = `في من على إلى أن ما هو هي نحن أنتم هم كان كانت يكون تكون الذي التي الذين اللواتي هذا هذه هؤلاء ذلك تلك أولئك` +
+		` كل بعض أي لا ما لم لن قد إن إذا لو حتى مع بين عن بعد قبل فوق تحت أمام خلف يمين يسار` +
+		` رجل امرأة ولد بنت أب أم أخ أخت صديق بيت مدرسة كتاب قلم باب نافذة شجرة ماء خبز طعام` +
+		` يوم ليلة صباح مساء أسبوع شهر سنة وقت ساعة دقيقة لحظة اليوم غدا أمس الآن دائما أحيانا` +
+		` كبير صغير جديد قديم جميل حسن سريع بطيء قوي ضعيف طويل قصير ثقيل خفيف بعيد قريب` +
+		` ذهب جاء قال فعل أخذ أعطى عرف فهم كتب قرأ درس علم عمل فتح أغلق نظر سمع تكلم` +
+		` علم عقل قلب روح حياة موت حق باطل خير شر نور ظلام سلام حرب أمل يأس فرح حزن` +
+		` الله رحمة حكمة صبر شكر دعاء إيمان عبادة توكل إخلاص تقوى معرفة فكر نية عزيمة` +
+		` كلام صمت حوار سؤال جواب رأي فكرة حل مشكلة هدف نجاح فشل تعلم تعليم ثقافة أدب` +
+		` وطن أمة شعب دولة مدينة قرية سوق طريق جبل بحر نهر سماء أرض شمس قمر نجم ريح مطر` +
+		` حب كره صداقة وفاء أمانة صدق كذب ظلم عدل كرم بخل شجاعة جبن عفو انتقام حلم غضب` +
+		` إنسان عقلاء فلاسفة شعراء علماء أطباء معلمون طلاب أبناء آباء أجداد أسرة مجتمع`
 )
 
 func GetDictByLang(lang database.Language) []string {
 	var raw string
-	if lang == database.English {
+	switch lang {
+	case database.English:
 		raw = wordsEnglishaw
-	} else {
+	case database.Arabic:
+		raw = wordsArabicRaw
+	default:
 		raw = wordsFrenchRaw
 	}
 	return strings.Fields(raw)

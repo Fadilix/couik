@@ -32,21 +32,13 @@ func main() {
 	var choosedLanguage database.Language
 
 	if cli.Lang != "" {
-		if cli.Lang == "french" {
-			choosedLanguage = database.French
-		} else {
-			choosedLanguage = database.English
-		}
+		choosedLanguage = cli.ParseConfigLang(cli.Lang)
 	}
 
 	configLang := cli.GetConfig().Language
 
-	if slices.Contains([]string{"french", "english"}, configLang) {
-		if configLang == "french" {
-			choosedLanguage = database.French
-		} else {
-			choosedLanguage = database.English
-		}
+	if slices.Contains([]string{"french", "english", "arabic"}, configLang) {
+		choosedLanguage = cli.ParseConfigLang(configLang)
 	}
 
 	randomQuote := typing.GetQuoteUseCase(choosedLanguage, database.Mid)
