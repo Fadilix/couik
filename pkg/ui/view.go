@@ -118,7 +118,7 @@ func (m Model) View() string {
 	// ligature joining in every terminal renderer).
 	type styleKey uint8
 	const (
-		skPending   styleKey = iota
+		skPending styleKey = iota
 		skCorrect
 		skWrong
 		skSpace
@@ -164,22 +164,22 @@ func (m Model) View() string {
 	// batched style runs — consecutive runes with the same style are grouped
 	// into a single Render call so the terminal sees uninterrupted character
 	// sequences and can apply Arabic ligature shaping correctly.
-	renderSpan := func(indices []int) string {
-		if len(indices) == 0 {
+	renderSpan := func(cells []bidiCell) string {
+		if len(cells) == 0 {
 			return ""
 		}
 		var sb strings.Builder
 		spanStart := 0
-		curSK := charStyle(indices[0])
-		for k := 1; k <= len(indices); k++ {
+		curSK := charStyle(cells[0].idx)
+		for k := 1; k <= len(cells); k++ {
 			nextSK := curSK
-			if k < len(indices) {
-				nextSK = charStyle(indices[k])
+			if k < len(cells) {
+				nextSK = charStyle(cells[k].idx)
 			}
-			if nextSK != curSK || k == len(indices) {
+			if nextSK != curSK || k == len(cells) {
 				var chunk strings.Builder
-				for _, ci := range indices[spanStart:k] {
-					chunk.WriteRune(m.Session.Target[ci])
+				for _, c := range cells[spanStart:k] {
+					chunk.WriteRune(c.r)
 				}
 				sb.WriteString(applyStyle(curSK, chunk.String()))
 				spanStart = k
@@ -189,9 +189,9 @@ func (m Model) View() string {
 		return sb.String()
 	}
 
-	// Render one logical line per row, using the same lineStarts boundaries as
-	// the cursor/windowing math so bidi reordering happens per line. Runes stay
-	// in logical order; consecutive same-style runes are batched by renderSpan.
+	// One row per logical line (same boundaries as the cursor/window math).
+	// RTL lines are reordered per line for display; cells keep logical indices.
+	rtl := hasRTL(m.Session.Target)
 	var textArea strings.Builder
 	for li := startLineIdx; li < len(lineStarts); li++ {
 		lineStart := lineStarts[li]
@@ -212,14 +212,20 @@ func (m Model) View() string {
 			continue
 		}
 
-		idxs := make([]int, lineEnd-lineStart)
-		for i := range idxs {
-			idxs[i] = lineStart + i
+		line := m.Session.Target[lineStart:lineEnd]
+		var cells []bidiCell
+		if rtl {
+			cells = visualCells(line)
+			for i := range cells {
+				cells[i].idx += lineStart
+			}
+		} else {
+			cells = logicalCells(line, lineStart)
 		}
 		if li > startLineIdx {
 			textArea.WriteString("\n")
 		}
-		textArea.WriteString(renderSpan(idxs))
+		textArea.WriteString(renderSpan(cells))
 	}
 
 	var liveWpm, liveAcc float64
@@ -415,7 +421,3 @@ func (m Model) countdownView() string {
 
 	return lipgloss.Place(m.TerminalWidth, m.TerminalHeight, lipgloss.Center, lipgloss.Center, content)
 }
-
-
-
-
