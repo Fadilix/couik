@@ -207,26 +207,25 @@ couik config set language arabic       # persist as default
 
 Press `Ctrl+N` while typing to cycle through **English → French → Arabic**.
 
-Couik lays out right-to-left text itself, so Arabic reads correctly even in
-terminals that only paint left to right (Ghostty, kitty, Alacritty). Each line
-is put in visual order with the Unicode bidi algorithm, the first word of a line
-sits on the right, numbers and English words inside a line stay left to right,
-and brackets are mirrored. What you type stays in logical order, so the cursor,
-correct/wrong tracking and stats behave exactly as in English.
+Couik lays out right-to-left text itself, so Arabic looks the same in every
+terminal. Each line is put in visual order with the Unicode bidi algorithm and
+each letter is drawn in its joined form (start, middle, end of a word, and the
+lam-alef ligature). Numbers and English words inside a line stay left to right,
+and brackets are mirrored. Correct, wrong and cursor colours work per letter,
+exactly as in English, and letters stay joined while you type.
 
 **Terminal setup**
 
-| Terminal | Default behaviour | What to do |
-| :-- | :-- | :-- |
-| Ghostty, kitty, Alacritty | Paint left to right only | Nothing. |
-| GNOME Terminal, Tilix, XFCE4 Terminal (VTE-based) | Reorder RTL text themselves, on by default | Start Couik with `COUIK_RTL=off`. |
-| Windows Terminal (recent versions), Konsole with bidi rendering on | May reorder RTL text themselves | If lines read backwards, start Couik with `COUIK_RTL=off`. |
+Nothing to set up in most terminals. Couik switches off the terminal's own
+right-to-left reordering where it can (GNOME Terminal, Tilix and other
+VTE-based terminals, mintty), so text is not flipped twice. Konsole cannot be
+switched off this way, so there Couik leaves reordering to Konsole.
 
-`COUIK_RTL=off` turns off Couik's own layout and lets the terminal decide the
-order. Use it whenever text appears mirrored:
+If lines still read backwards, override the detection:
 
 ```bash
-COUIK_RTL=off couik -l arabic
+COUIK_RTL=off couik -l arabic   # let the terminal do the layout
+COUIK_RTL=on couik -l arabic    # force Couik's layout
 ```
 
 **Font**
@@ -236,13 +235,11 @@ terminal substitutes another font and the spacing looks uneven, so install a
 monospaced Arabic font such as [Kawkab Mono](https://github.com/aliftype/kawkab-mono)
 or use a font that already covers Arabic, such as DejaVu Sans Mono.
 
-In Ghostty, add it as a fallback and stop the terminal cursor from splitting
-words:
+In Ghostty, add it as a fallback:
 
 ```
 font-family = JetBrains Mono
 font-family = Kawkab Mono
-font-shaping-break = no-cursor
 ```
 
 See [docs/arabic.md](docs/arabic.md) for details on how the layout works,

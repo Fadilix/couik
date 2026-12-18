@@ -142,6 +142,18 @@ func (m Model) View() string {
 			return skPending
 		}
 	}
+	// A lam-alef ligature covers two letters; it shows the more important of
+	// their two states so a cursor or a miss on either letter stays visible.
+	stylePriority := [...]int{skPending: 0, skCorrect: 1, skGhost: 2, skWrong: 3, skSpace: 3, skHighlight: 4}
+	cellStyle := func(c bidiCell) styleKey {
+		k := charStyle(c.idx)
+		if c.pair {
+			if k2 := charStyle(c.idx + 1); stylePriority[k2] > stylePriority[k] {
+				k = k2
+			}
+		}
+		return k
+	}
 	applyStyle := func(sk styleKey, s string) string {
 		switch sk {
 		case skCorrect:
@@ -160,9 +172,10 @@ func (m Model) View() string {
 	}
 
 	// One row per logical line (same boundaries as the cursor/window math).
-	// RTL lines are reordered per line for display; cells keep logical indices.
+	// RTL lines are shaped and reordered per line for display; cells keep
+	// logical indices, so every language uses the same per-letter styles.
 	rtlContent := hasRTL(m.Session.Target)
-	rtl := rtlContent && !rtlDisabled()
+	rtl := rtlContent && appRTL()
 	var textArea strings.Builder
 	for li := startLineIdx; li < len(lineStarts); li++ {
 		lineStart := lineStarts[li]
@@ -188,16 +201,10 @@ func (m Model) View() string {
 		}
 		line := m.Session.Target[lineStart:lineEnd]
 		if !rtl {
-			textArea.WriteString(renderRuns(logicalCells(line, lineStart), charStyle, applyStyle))
+			textArea.WriteString(renderRuns(logicalCells(line, lineStart), cellStyle, applyStyle))
 			continue
 		}
-		cells := visualCells(line)
-		for i := range cells {
-			cells[i].idx += lineStart
-		}
-		keys := m.rtlKeys(lineStart, lineEnd)
-		rtlKeyAt := func(i int) rtlKey { return keys[i-lineStart] }
-		textArea.WriteString(renderRuns(cells, rtlKeyAt, renderRTL))
+		textArea.WriteString(renderRuns(paintCells(line, lineStart), cellStyle, applyStyle))
 	}
 
 	var liveWpm, liveAcc float64

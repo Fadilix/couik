@@ -136,7 +136,10 @@ func main() {
 
 	p := tea.NewProgram(m)
 
-	if _, err := p.Run(); err != nil {
+	fmt.Print(ui.TerminalBidiOff())
+	_, err := p.Run()
+	fmt.Print(ui.TerminalBidiRestore())
+	if err != nil {
 		fmt.Printf("Error: %v", err)
 		os.Exit(1)
 	}
