@@ -1,10 +1,26 @@
 package ui
 
-import "golang.org/x/text/unicode/bidi"
+import (
+	"os"
+	"strings"
+
+	"golang.org/x/text/unicode/bidi"
+)
 
 // Terminals like Ghostty paint cells strictly left to right, so RTL text must
 // be reordered by the app (UAX #9). Reordering happens at paint time only; the
 // target stays in logical order so typing, cursor and stats use logical indices.
+//
+// Terminals that reorder RTL text themselves (VTE-based terminals do by
+// default) would flip it a second time, so COUIK_RTL=off disables the app-side
+// layout and leaves ordering to the terminal.
+func rtlDisabled() bool {
+	switch strings.ToLower(os.Getenv("COUIK_RTL")) {
+	case "off", "0", "false", "no":
+		return true
+	}
+	return false
+}
 
 type bidiCell struct {
 	idx int  // logical index into the source runes

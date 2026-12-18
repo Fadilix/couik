@@ -198,9 +198,7 @@ couik config set [key] [value]
 
 ### Arabic Support
 
-Couik supports Arabic as a first-class typing language across all modes (quote, words, time).
-
-**Usage:**
+Arabic works in every mode (quote, words, time).
 
 ```bash
 couik -l arabic                        # one-off flag
@@ -209,12 +207,46 @@ couik config set language arabic       # persist as default
 
 Press `Ctrl+N` while typing to cycle through **English → French → Arabic**.
 
-**Terminal requirements:** Arabic is a right-to-left script. For the best experience:
+Couik lays out right-to-left text itself, so Arabic reads correctly even in
+terminals that only paint left to right (Ghostty, kitty, Alacritty). Each line
+is put in visual order with the Unicode bidi algorithm, the first word of a line
+sits on the right, numbers and English words inside a line stay left to right,
+and brackets are mirrored. What you type stays in logical order, so the cursor,
+correct/wrong tracking and stats behave exactly as in English.
 
-- Use a terminal emulator with BiDi (bidirectional text) support, such as [Kitty](https://sw.kovidgoyal.net/kitty/), [iTerm2](https://iterm2.com/), or Windows Terminal.
-- Use a font that includes Arabic glyphs, such as [Noto Sans Arabic](https://fonts.google.com/noto/specimen/Noto+Sans+Arabic) or [Cascadia Code](https://github.com/microsoft/cascadia-code).
+**Terminal setup**
 
-> Terminals without BiDi support will still display Arabic characters correctly, but the visual reading direction may not appear right-to-left.
+| Terminal | Default behaviour | What to do |
+| :-- | :-- | :-- |
+| Ghostty, kitty, Alacritty | Paint left to right only | Nothing. |
+| GNOME Terminal, Tilix, XFCE4 Terminal (VTE-based) | Reorder RTL text themselves, on by default | Start Couik with `COUIK_RTL=off`. |
+| Windows Terminal (recent versions), Konsole with bidi rendering on | May reorder RTL text themselves | If lines read backwards, start Couik with `COUIK_RTL=off`. |
+
+`COUIK_RTL=off` turns off Couik's own layout and lets the terminal decide the
+order. Use it whenever text appears mirrored:
+
+```bash
+COUIK_RTL=off couik -l arabic
+```
+
+**Font**
+
+Arabic needs a font with Arabic glyphs. If your main font has none, the
+terminal substitutes another font and the spacing looks uneven, so install a
+monospaced Arabic font such as [Kawkab Mono](https://github.com/aliftype/kawkab-mono)
+or use a font that already covers Arabic, such as DejaVu Sans Mono.
+
+In Ghostty, add it as a fallback and stop the terminal cursor from splitting
+words:
+
+```
+font-family = JetBrains Mono
+font-family = Kawkab Mono
+font-shaping-break = no-cursor
+```
+
+See [docs/arabic.md](docs/arabic.md) for details on how the layout works,
+terminal quirks, and troubleshooting.
 
 ### Custom Dashboard Art
 

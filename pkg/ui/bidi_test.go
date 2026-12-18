@@ -95,6 +95,14 @@ func TestViewWrapsArabicPerLine(t *testing.T) {
 	}
 }
 
+func TestViewRTLOptOut(t *testing.T) {
+	t.Setenv("COUIK_RTL", "off")
+	frame := renderRows(t, "ازيك يا صاحبي", database.Arabic)
+	if !strings.Contains(frame, "ازيك يا صاحبي") {
+		t.Fatalf("COUIK_RTL=off should leave ordering to the terminal:\n%s", frame)
+	}
+}
+
 func TestViewEnglishUnchanged(t *testing.T) {
 	target := "the quick brown fox jumps over the lazy dog"
 	if frame := renderRows(t, target, database.English); !strings.Contains(frame, target) {

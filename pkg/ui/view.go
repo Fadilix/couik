@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/fadilix/couik/database"
 	"github.com/fadilix/couik/pkg/typing/stats"
 	"github.com/fadilix/couik/pkg/ui/core"
 	"github.com/fadilix/couik/pkg/ui/modes"
@@ -162,7 +161,8 @@ func (m Model) View() string {
 
 	// One row per logical line (same boundaries as the cursor/window math).
 	// RTL lines are reordered per line for display; cells keep logical indices.
-	rtl := hasRTL(m.Session.Target)
+	rtlContent := hasRTL(m.Session.Target)
+	rtl := rtlContent && !rtlDisabled()
 	var textArea strings.Builder
 	for li := startLineIdx; li < len(lineStarts); li++ {
 		lineStart := lineStarts[li]
@@ -228,7 +228,7 @@ func (m Model) View() string {
 	bar := m.ProgressBar.ViewAs(percent)
 
 	textAlign := lipgloss.Left
-	if m.CurrentLanguage == database.Arabic {
+	if rtlContent {
 		textAlign = lipgloss.Right
 	}
 	textAreaStyle := lipgloss.NewStyle().Width(textWidth).Height(visibleLines).Align(textAlign)
