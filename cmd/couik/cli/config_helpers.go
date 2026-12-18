@@ -14,7 +14,7 @@ var (
 	TimeWordsVals = []string{"15s", "30s", "60s", "120s", "quote", "w10", "w25", "w50", "w100", "w200"}
 	modes         = []string{"quote", "time", "words"}
 	quoteTypes    = []string{"small", "mid", "thicc"}
-	languages     = []string{"french", "english"}
+	languages     = []string{"french", "english", "arabic"}
 	ghostValues   = []string{"on", "off"}
 )
 
@@ -76,7 +76,7 @@ func SetConfig(key, value string) {
 		}
 	case "language":
 		if !slices.Contains(languages, value) {
-			log.Fatal("Can't use this language (only english and french available for now)")
+			log.Fatal("Can't use this language (available: english, french, arabic)")
 		}
 		config.Language = value
 	case "ghost":
@@ -108,8 +108,12 @@ func GetTextFromFile(filepath string) (string, error) {
 }
 
 func ParseConfigLang(language string) database.Language {
-	if language == "french" {
+	switch language {
+	case "french":
 		return database.French
+	case "arabic":
+		return database.Arabic
+	default:
+		return database.English
 	}
-	return database.English
 }

@@ -110,27 +110,101 @@ func (m Model) View() string {
 
 	windowStart := startIdx
 	windowEnd := endIdx
-	var textArea strings.Builder
-	for i := windowStart; i < windowEnd; i++ {
-		s := string(m.Session.Target[i])
+
+	// styleKey returns a stable string identifying which lipgloss style applies
+	// to position i. Characters that share a key will be batched into a single
+	// Render call so Arabic shaping works (ANSI codes between letters break
+	// ligature joining in every terminal renderer).
+	type styleKey uint8
+	const (
+		skPending styleKey = iota
+		skCorrect
+		skWrong
+		skSpace
+		skHighlight
+		skGhost
+	)
+	charStyle := func(i int) styleKey {
 		switch {
+		case i == m.Session.Index:
+			return skHighlight
+		case m.GhostHas && m.GhostActive && i == m.GhostIndex:
+			return skGhost
 		case i < m.Session.Index:
 			if m.Session.Results[i] {
-				textArea.WriteString(CorrectStyle.Render(s))
-			} else {
-				if s == " " {
-					textArea.WriteString(SpaceStyle.Render(s))
-				} else {
-					textArea.WriteString(WrongStyle.Render(s))
-				}
+				return skCorrect
 			}
-		case i == m.Session.Index:
-			textArea.WriteString(HighlightStyle.Render(s))
-		case m.GhostHas && m.GhostActive && i == m.GhostIndex && i != m.Session.Index:
-			textArea.WriteString(GhostStyle.Render(s))
+			if m.Session.Target[i] == ' ' {
+				return skSpace
+			}
+			return skWrong
 		default:
-			textArea.WriteString(PendingStyle.Render(s))
+			return skPending
 		}
+	}
+	// A lam-alef ligature covers two letters; it shows the more important of
+	// their two states so a cursor or a miss on either letter stays visible.
+	stylePriority := [...]int{skPending: 0, skCorrect: 1, skGhost: 2, skWrong: 3, skSpace: 3, skHighlight: 4}
+	cellStyle := func(c bidiCell) styleKey {
+		k := charStyle(c.idx)
+		if c.pair {
+			if k2 := charStyle(c.idx + 1); stylePriority[k2] > stylePriority[k] {
+				k = k2
+			}
+		}
+		return k
+	}
+	applyStyle := func(sk styleKey, s string) string {
+		switch sk {
+		case skCorrect:
+			return CorrectStyle.Render(s)
+		case skWrong:
+			return WrongStyle.Render(s)
+		case skSpace:
+			return SpaceStyle.Render(s)
+		case skHighlight:
+			return HighlightStyle.Render(s)
+		case skGhost:
+			return GhostStyle.Render(s)
+		default:
+			return PendingStyle.Render(s)
+		}
+	}
+
+	// One row per logical line (same boundaries as the cursor/window math).
+	// RTL lines are shaped and reordered per line for display; cells keep
+	// logical indices, so every language uses the same per-letter styles.
+	rtlContent := hasRTL(m.Session.Target)
+	rtl := rtlContent && appRTL()
+	var textArea strings.Builder
+	for li := startLineIdx; li < len(lineStarts); li++ {
+		lineStart := lineStarts[li]
+		if lineStart >= windowEnd {
+			break
+		}
+		lineEnd := windowEnd
+		if li+1 < len(lineStarts) && lineStarts[li+1] < windowEnd {
+			lineEnd = lineStarts[li+1]
+		}
+		if lineStart < windowStart {
+			lineStart = windowStart
+		}
+		if lineEnd > windowEnd {
+			lineEnd = windowEnd
+		}
+		if lineEnd <= lineStart {
+			continue
+		}
+
+		if li > startLineIdx {
+			textArea.WriteString("\n")
+		}
+		line := m.Session.Target[lineStart:lineEnd]
+		if !rtl {
+			textArea.WriteString(renderRuns(logicalCells(line, lineStart), cellStyle, applyStyle))
+			continue
+		}
+		textArea.WriteString(renderRuns(paintCells(line, lineStart), cellStyle, applyStyle))
 	}
 
 	var liveWpm, liveAcc float64
@@ -160,7 +234,11 @@ func (m Model) View() string {
 	}
 	bar := m.ProgressBar.ViewAs(percent)
 
-	textAreaStyle := lipgloss.NewStyle().Width(textWidth).Height(visibleLines).Align(lipgloss.Left)
+	textAlign := lipgloss.Left
+	if rtlContent {
+		textAlign = lipgloss.Right
+	}
+	textAreaStyle := lipgloss.NewStyle().Width(textWidth).Height(visibleLines).Align(textAlign)
 	wrappedText := textAreaStyle.Render(textArea.String())
 
 	modeSelectorString := ""

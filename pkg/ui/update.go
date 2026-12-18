@@ -154,6 +154,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case database.English:
 				m.CurrentLanguage = database.French
 			case database.French:
+				m.CurrentLanguage = database.Arabic
+			default:
 				m.CurrentLanguage = database.English
 			}
 

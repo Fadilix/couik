@@ -142,7 +142,7 @@ couik [flags]
 | `--words`   | `-w`  | Run a word count test                  | `couik -w 50`                       |
 | `--file`    | `-f`  | Use a custom text file                 | `couik -f ./code.txt`               |
 | `--custom`  | `-c`  | Use a custom string                    | `couik -c "Hello World"`            |
-| `--lang`    | `-l`  | Set the language (`english`, `french`) | `couik -l french`                   |
+| `--lang`    | `-l`  | Set the language (`english`, `french`, `arabic`) | `couik -l arabic`            |
 | `--host`    | `-p`  | Host a multiplayer game on a port      | `couik -p 4242 -n Alice`            |
 | `--join`    | `-j`  | Join a multiplayer game (`ip:port`)    | `couik -j 192.168.1.10:4242 -n Bob` |
 | `--name`    | `-n`  | Your display name in multiplayer       | `couik -n Alice`                    |
@@ -164,7 +164,7 @@ couik [flags]
 | `←` / `h`        | Move selector left                                 |
 | `→` / `l`        | Move selector right                                |
 | `Enter`          | Confirm selection                                  |
-| `Ctrl+N`         | Toggle language (English ↔ French)                 |
+| `Ctrl+N`         | Cycle language (English → French → Arabic)         |
 | `Ctrl+E`         | Open / close the quote type selector               |
 | `Ctrl+P`         | Open command palette                               |
 | `Ctrl+G`         | Open configuration view                            |
@@ -193,7 +193,57 @@ couik config set [key] [value]
 | `time`            | `15s`, `30s`, `60s`, `120s` | Sets the test duration or word count limit. | `couik config set time 30s`                  |
 | `quote_type`      | `small`, `mid`, `thicc`     | Adjusts the length/volume of the quotes.    | `couik config set quote_type mid`            |
 | `dashboard_ascii` | path to `.txt` file         | Sets a custom ASCII art for the dashboard.  | `couik config set dashboard_ascii ~/art.txt` |
+| `language`        | `english`, `french`, `arabic` | Sets the default language for tests.      | `couik config set language arabic`           |
 | `ghost`           | `on`, `off`                 | Toggle Ghost Mode (race your last run).     | `couik config set ghost off`                 |
+
+### Arabic Support
+
+Arabic works in every mode (quote, words, time).
+
+```bash
+couik -l arabic                        # one-off flag
+couik config set language arabic       # persist as default
+```
+
+Press `Ctrl+N` while typing to cycle through **English → French → Arabic**.
+
+Couik lays out right-to-left text itself, so Arabic looks the same in every
+terminal. Each line is put in visual order with the Unicode bidi algorithm and
+each letter is drawn in its joined form (start, middle, end of a word, and the
+lam-alef ligature). Numbers and English words inside a line stay left to right,
+and brackets are mirrored. Correct, wrong and cursor colours work per letter,
+exactly as in English, and letters stay joined while you type.
+
+**Terminal setup**
+
+Nothing to set up in most terminals. Couik switches off the terminal's own
+right-to-left reordering where it can (GNOME Terminal, Tilix and other
+VTE-based terminals, mintty), so text is not flipped twice. Konsole cannot be
+switched off this way, so there Couik leaves reordering to Konsole.
+
+If lines still read backwards, override the detection:
+
+```bash
+COUIK_RTL=off couik -l arabic   # let the terminal do the layout
+COUIK_RTL=on couik -l arabic    # force Couik's layout
+```
+
+**Font**
+
+Arabic needs a font with Arabic glyphs. If your main font has none, the
+terminal substitutes another font and the spacing looks uneven, so install a
+monospaced Arabic font such as [Kawkab Mono](https://github.com/aliftype/kawkab-mono)
+or use a font that already covers Arabic, such as DejaVu Sans Mono.
+
+In Ghostty, add it as a fallback:
+
+```
+font-family = JetBrains Mono
+font-family = Kawkab Mono
+```
+
+See [docs/arabic.md](docs/arabic.md) for details on how the layout works,
+terminal quirks, and troubleshooting.
 
 ### Custom Dashboard Art
 
